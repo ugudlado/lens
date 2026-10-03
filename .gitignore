@@ -50,3 +50,6 @@ tasks
 specs
 docs/plans
 openspec/
+.agents/skills/
+.claude/settings.local.json
+.claude/skills/find-skills

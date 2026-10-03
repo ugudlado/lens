@@ -1,5 +1,3 @@
-# CLAUDE.md
-
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Build & Development Commands
@@ -99,7 +97,7 @@ This is **Lens** — a web dashboard that scans, displays, and edits all 13 Clau
 - **Imports**: `.js` extensions for intra-package ESM imports; `@lens/*` for cross-package
 - **Tailwind dark theme**: bg `#0a0a0f`, accent purple `#6c5ce7`
 - **Error responses**: `c.json({ error: "message" }, statusCode)` in API routes
-- **Committed dist artifacts** — `apps/server/dist/`, `apps/ui/dist/`, and `packages/schema/dist/` are intentionally committed (allowlisted in `.gitignore`). Required for zero-build-step plugin install. Do not delete or gitignore them. Run `pnpm build` after source changes and commit the updated dist.
+- **Committed dist artifacts** — `apps/server/dist/`, `apps/ui/dist/`, and `packages/schema/dist/` are intentionally committed (allowlisted in `.gitignore`). Required for `lens start` to work without a build step. Do not delete or gitignore them. Run `pnpm build` after source changes and commit the updated dist.
 
 ## Export / Import Feature
 
@@ -160,11 +158,11 @@ The canonical format for `tasks.md` (generated mirror of native tasks). Used by 
 
 ## Gotchas
 
-- **`tsx watch` hot-reloads from source** — No rebuild needed during `pnpm dev`. Changes to `apps/server/src/` are live immediately at `localhost:3000`. `dist/` is only read by the Claude Code plugin loader, not the dev server.
+- **`tsx watch` hot-reloads from source** — No rebuild needed during `pnpm dev`. Changes to `apps/server/src/` are live immediately at `localhost:3000`. `dist/` is only read by `lens start`, not the dev server.
 - **`EditingContext.allowGlobalWrites`** — Gates writes to global/managed-scope files only. Edit buttons for project/local scope must always be visible regardless of this toggle. Two separate concerns.
 - **MCP scope writes** — When copying MCPs to global/user scope, the target file is `.claude.json`, not `.mcp.json`.
 - **`installed_plugins.json` v2** — Stores version history as arrays. Use `allEntries[allEntries.length - 1]` for the latest entry. Cache dirs have one subdir per cached version — pick by most-recently-modified.
-- **Release prep** — Always bump `.claude-plugin/plugin.json` and `$HOME/code/claude-marketplace/.claude-plugin/marketplace.json` in the same release commit as `CHANGELOG.md`.
+- **Release prep** — Always bump `package.json` version in the same release commit as `CHANGELOG.md`.
 - **Schema dist build order** — Run `pnpm --filter @lens/schema build` before `pnpm type-check` when schema types change. Server imports from `dist/`, not source — stale dist causes misleading type errors.
 - **Stale tsx processes** — If `pnpm dev:server` fails to bind port 37001, run `lsof -i :37001` to find and kill lingering tsx processes from previous sessions.
 - **Chrome DevTools UIDs go stale** — Always call `take_snapshot` immediately before using a UID for `click`/`fill`/`hover`. React re-renders invalidate all UIDs. Never cache UIDs across async operations. `click` requires `uid`, not text.
@@ -334,3 +332,49 @@ rtk init --global       # Add RTK to ~/.claude/CLAUDE.md
 Overall average: **60-90% token reduction** on common development operations.
 
 <!-- /rtk-instructions -->
+
+<!-- cc-profile:agents:start (generated) -->
+
+## Shared agent rules
+
+Every rule here traces to a real incident. Add rules only with an incident behind them; delete rules that stop firing.
+
+### Memory
+
+- The memory plane is **agentmemory** (hub `http://localhost:3111`, MCP `agentmemory`, skills `/remember` `/recall` `/handoff` `/recap` `/scratchpad`). Durable knowledge — decisions, gotchas, how-things-work, cross-session state — goes there via `remember`; past-work questions go through `recall`/`smart-search` FIRST, before grep-archaeology or any per-tool memory. Do not create new per-agent or per-tool memory silos.
+- Active multi-step work uses **scratchpad slots** (`memory_slot_*`, keyed by ticket or branch) so Cursor, Claude Code, and Codex share WIP state. Promote durable learnings with `memory_save`/`memory_lesson_save`, then delete the slot when done.
+- **Scoping**: project-specific memory uses the `project` field (auto-derived from cwd); machine-wide knowledge uses no project plus concept tag `global`. Recall project-first, then global/unfiltered.
+- When continuing implementation after a prior agent session, treat recent agentmemory observations for the same project/topic as the default source of truth unless the code has since diverged.
+
+### Orchestration
+
+- The main agent plans, scopes, integrates, and resolves decisions; subagents execute concrete edits. Use the smaller/cheaper model for execution, the strongest model for conflict-laden merges, cross-cutting refactors, and subtle debugging.
+- **Route work by task type to the matching skill, not a bespoke per-agent file.** Skills are portable across coding agents (Claude Code, Cursor, Codex); per-harness subagent tool/MCP scoping is not. Use: `explorer` for investigating a bug, tracing code, or read-only impact analysis; `designer` for planning an approach or breaking work into tasks; `developer` for implementing a scoped change from a plan/brief; `code-reviewer` for reviewing a diff; `design-reviewer` for reviewing a design/plan before implementation. (2026-09-15, playr session: Cursor/Codex agent formats can't express tool restriction.)
+
+### Working rules
+
+- When a constraint has ambiguous units or type (length limit, field type, API shape), state the assumption explicitly before building — don't guess.
+- Before any destructive or scope-expanding change (removing files from git, changing tracked configs, deleting branches), state the rationale and confirm there isn't a smaller fix.
+- For tooling, library versions, or external APIs, verify instead of answering from memory — prefer context7 docs, else web search.
+- Before speccing tests, confirm the test tooling actually exists in the project (check package.json / lockfile) — don't assume a library is installed.
+- If you notice a security issue outside the task scope, flag it — don't silently fix it.
+- When you don't know something, say "I'm not sure about X" and propose how to verify it — never guess an answer.
+- Create worktrees under `.worktrees/<name>` inside the repo (gitignored), not an external directory.
+- Put repo-related scratch files in `.tmp/` inside the repo (gitignored), not `/tmp`. Doesn't override a harness's own per-session scratchpad.
+- This repo is self-sufficient: plugins, skills, MCP servers and these rules are declared here, not in user-global config. Need something new? Add it to this repo (`cc-profile`, `npx skills add`, `.mcp.json`).
+
+### Communication
+
+- Short responses by default; extremely concise when reporting — sacrifice grammar for concision. Conclusions first, reasoning after. Don't sugarcoat technical risks.
+- No cheerleading, no filler, no "great question".
+- Disagree when you have good reason; state your confidence.
+- If something is unclear, ask one focused question — not five.
+<!-- cc-profile:agents:end -->
+
+<!-- cc-profile:claude:start (generated) -->
+
+## Claude Code specifics
+
+- **Fable is the architect, not the builder.** When the main session runs Fable (or any Mythos-class model), it plans, designs, reviews, orchestrates, and resolves decisions; it does not write or edit code itself beyond trivial one-line fixes and config nudges. Every implementation, refactor, test-writing, exploration, and mechanical-edit task goes to a subagent (Agent tool): `model: "sonnet"` by default; `model: "opus"` only for judgment-heavy work. Fable verifies the subagent's result (run the checks, read the diff) and commits. (2026-09-02, loop-design session burning Fable tokens; 2026-09-03, narada restructure confirming the split.)
+- The harness's file memory (`memory/` + MEMORY.md) is for session-bootstrap pointers only. Full memory content belongs in agentmemory.
+<!-- cc-profile:claude:end -->
