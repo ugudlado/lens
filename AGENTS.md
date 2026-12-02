@@ -30,7 +30,7 @@ Lens is a web dashboard, shipped as a Claude Code plugin, that scans, shows and 
 - A release bumps `package.json` (and `.claude-plugin/plugin.json`) in the same commit as `CHANGELOG.md`.
 - Global (`~/.claude/`) and managed config are read-only unless the user turns on global writes; keep project and local edit buttons always visible.
 - Names from imported JSON must be rejected if they contain `/`, `\` or `..` before building paths.
-- Linear tickets use team Home Labs, prefix `HL`.
+- Linear tickets use team Home Labs (team ID `80452c36-1579-49d6-9e6e-59afbb82bce5`), prefix `HL`.
 - Don't push; the dev server is allowed for UI checks, one per worktree (details in [docs/development.md](docs/development.md)).
 
 <!-- shared-rules:start v=246e2137 (synced from Hawkeye skills/project-setup/agent-files/shared-rules.md; edit it there) -->

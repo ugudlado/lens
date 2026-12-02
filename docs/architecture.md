@@ -33,7 +33,7 @@ Hono 4 on Node.js. Pure filesystem reads/writes — no database. SSE for live re
 
 ## Frontend
 
-React 19 SPA with Tailwind CSS. No router library — `useState`-based navigation with History API (`pushState`/`popstate`).
+React 19 SPA with Tailwind CSS (dark theme: background `#0a0a0f`, accent purple `#6c5ce7`). No router library — `useState`-based navigation with History API (`pushState`/`popstate`).
 
 **State:** Local `useState` only — no global state library.
 
@@ -88,7 +88,8 @@ Dist artifacts (`apps/server/dist/`, `apps/ui/dist/`, `packages/schema/dist/`) a
 
 ## Layers and where code goes
 
-- `packages/schema` holds the shared types only (no runtime output). Server and UI both import from `@lens/schema`; neither imports the other.
+- `packages/schema` holds the shared types. It builds with `tsc` to a committed `dist/` (`dist/index.js` and `index.d.ts`) that the server and UI import as `@lens/schema`; neither imports the other.
+- TypeScript strict mode across all packages.
 - Server: a new config surface gets a scanner in `apps/server/src/scanner/` (with a test in `__tests__/`) wired into `scanner/index.ts`; HTTP endpoints go in `apps/server/src/routes/` as `new Hono()` instances mounted in `index.ts`; health and suggestion rules live in `src/suggestions/`.
 - UI: components in `apps/ui/src`, state is local `useState`, API calls are plain `fetch` with relative URLs.
 - Plugin glue stays at the repo root: `commands/` (the `/lens:open` slash command), `hooks/` (the `SessionStart` hook that starts the server in the background and cleans old cached versions), `.mcp.json`.
