@@ -78,7 +78,7 @@ pnpm build        # Build all packages (schema → server → UI)
 pnpm type-check   # Type-check all packages
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical details.
+See [docs/architecture.md](docs/architecture.md) for technical details.
 
 ## Contributing
 
